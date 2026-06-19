@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ส่งสินค้าทั่วไต้หวัน</title>
+
+<style>
+body {
+  font-family: Arial;
+  margin: 0;
+  background: #f6f6f6;
+}
+
+/* HEADER */
+header {
+  background: linear-gradient(90deg, #ff5722, #ff9800);
+  color: white;
+  padding: 18px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+/* CONTAINER */
+.container {
+  padding: 10px;
+}
+
+input, textarea, select {
+  width: 100%;
+  padding: 8px;
+  margin: 5px 0;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+}
+
+/* BUTTON */
+button {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  background: #ff5722;
+  color: white;
+  border-radius: 6px;
+  margin-top: 5px;
+}
+
+/* CATEGORY BAR */
+.category-bar {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.cat {
+  background: white;
+  padding: 6px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+  border: 1px solid #ddd;
+  cursor: pointer;
+}
+
+/* PRODUCT */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.card {
+  background: white;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.card img {
+  width: 100%;
+  border-radius: 10px;
+}
+
+.option {
+  font-size: 12px;
+  color: gray;
+}
+
+/* CART */
+.cart {
+  background: white;
+  padding: 10px;
+  margin-top: 10px;
+  border-radius: 10px;
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+🛒 ส่งสินค้าทั่วไต้หวัน<br>
+<span style="font-size:14px;">สินค้าออนไลน์ | ราคาดี | ส่งไว</span>
+</header>
+
+<div class="container">
+
+<h3>➕ เพิ่มหมวดหมู่</h3>
+<input id="newCat" placeholder="ชื่อหมวดหมู่">
+<button onclick="addCategory()">เพิ่มหมวดหมู่</button>
+
+<div class="category-bar" id="catBar"></div>
+
+<hr>
+
+<h3>➕ เพิ่มสินค้า</h3>
+<input id="name" placeholder="ชื่อสินค้า">
+<textarea id="desc" placeholder="รายละเอียดสินค้า"></textarea>
+<input id="price" placeholder="ราคา">
+<input id="img" placeholder="ลิงก์รูปภาพ">
+<input id="option" placeholder="ตัวเลือก เช่น สี / ขนาด">
+
+<select id="categorySelect"></select>
+
+<button onclick="addProduct()">เพิ่มสินค้า</button>
+
+<hr>
+
+<h3>📦 สินค้า</h3>
+<div id="productList" class="grid"></div>
+
+<hr>
+
+<h3>🛒 ตะกร้า</h3>
+<div id="cart"></div>
+<h3 id="total"></h3>
+
+</div>
+
+<script>
+
+let products = JSON.parse(localStorage.getItem("products")) || [];
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+let categories = JSON.parse(localStorage.getItem("categories")) || ["ทั้งหมด"];
+
+let currentCat = "ทั้งหมด";
+
+function save(){
+  localStorage.setItem("products", JSON.stringify(products));
+  localStorage.setItem("cart", JSON.stringify(cart));
+  localStorage.setItem("categories", JSON.stringify(categories));
+  render();
+}
+
+// ➕ หมวดหมู่
+function addCategory(){
+  let c = newCat.value.trim();
+  if(c && !categories.includes(c)){
+    categories.push(c);
+    save();
+  }
+}
+
+// ➕ สินค้า
+function addProduct(){
+  products.push({
+    name: name.value,
+    desc: desc.value,
+    price: Number(price.value),
+    img: img.value,
+    option: option.value,
+    category: categorySelect.value
+  });
+
+  save();
+}
+
+// 🛒 ตะกร้า
+function addToCart(i){
+  cart.push(products[i]);
+  save();
+}
+
+function removeCart(i){
+  cart.splice(i,1);
+  save();
+}
+
+// 📂 กรองหมวด
+function filterCat(c){
+  currentCat = c;
+  render();
+}
+
+// 🎨 render
+function render(){
+
+  // dropdown
+  categorySelect.innerHTML = "";
+  categories.forEach(c=>{
+    let o = document.createElement("option");
+    o.text = c;
+    categorySelect.add(o);
+  });
+
+  // category bar
+  let bar = document.getElementById("catBar");
+  bar.innerHTML = "";
+
+  categories.forEach(c=>{
+    bar.innerHTML += `
+      <div class="cat" onclick="filterCat('${c}')">
+        ${c}
+      </div>
+    `;
+  });
+
+  // products
+  let list = document.getElementById("productList");
+  list.innerHTML = "";
+
+  products
+  .filter(p => currentCat === "ทั้งหมด" || p.category === currentCat)
+  .forEach((p,i)=>{
+    list.innerHTML += `
+      <div class="card">
+        <img src="${p.img}">
+        <h4>${p.name}</h4>
+        <p>${p.desc}</p>
+        <p class="option">${p.option}</p>
+        <b>${p.price} บาท</b>
+        <p>📂 ${p.category}</p>
+        <button onclick="addToCart(${i})">🛒 เพิ่มลงตะกร้า</button>
+      </div>
+    `;
+  });
+
+  // cart
+  let cartDiv = document.getElementById("cart");
+  cartDiv.innerHTML = "";
+
+  let total = 0;
+
+  cart.forEach((c,i)=>{
+    total += c.price;
+
+    cartDiv.innerHTML += `
+      <div class="cart">
+        <b>${c.name}</b><br>
+        ${c.option}<br>
+        ${c.price} บาท
+        <button onclick="removeCart(${i})">ลบ</button>
+      </div>
+    `;
+  });
+
+  totalEl.innerText = "รวมทั้งหมด: " + total + " บาท";
+}
+
+render();
+
+</script>
+
+</body>
+</html>
